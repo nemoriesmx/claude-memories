@@ -1,0 +1,4 @@
+- [Tea spraying project](tea-spraying-project.md) — tea_spraying/ Isaac drone spraying of Tan Cuong tea hill, key findings
+- [Isaac RTX lidar needs non-visual materials](isaac-rtx-lidar-nonvisual.md) — zero points otherwise; GMO reading path
+- [pkill self-kill pitfall](shell-pkill-self-kill.md) — kill pattern in same command kills own shell (exit 144)
+- [JetRover printed frame](jetrover-printed-frame.md) — 3D-printed two-tier truss chassis, wheelbase 240, suction option, scripts + STL folder

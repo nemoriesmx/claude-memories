@@ -1,0 +1,54 @@
+{
+ "dir": "memory/",
+ "index": "- [Tea spraying project](tea-spraying-project.md) — tea_spraying/ Isaac drone spraying of Tan Cuong tea hill, key findings\n- [Isaac RTX lidar needs non-visual materials](isaac-rtx-lidar-nonvisual.md) — zero points otherwise; GMO reading path\n- [pkill self-kill pitfall](shell-pkill-self-kill.md) — kill pattern in same command kills own shell (exit 144)\n- [JetRover printed frame](jetrover-printed-frame.md) — 3D-printed two-tier truss chassis, wheelbase 240, suction option, scripts + STL folder\n",
+ "items": [
+  {
+   "file": "jetrover-printed-frame.md",
+   "meta": {
+    "name": "jetrover-printed-frame",
+    "description": "\"jetrover_printed_frame/ — 3D-printed replacement chassis for Hiwonder JetRover (user chose concept 1 \\\"bionic truss\\\", two tiers); key decisions and checks\"",
+    "node_type": "memory",
+    "type": "project",
+    "modified": "2026-11-21T02:33:56.891Z"
+   },
+   "body": "User is replacing the Hiwonder JetRover aluminium frame with a 3D-printed one (Bambu H2S, 340×320 bed). Chose concept 1 (white bone-like truss) with two tiers; work lives in `jetrover_printed_frame/` (build_bionic2.py in Blender 4.5, collide.py, stability.py, suction_eval.py). Final STLs for checking: `jetrover_printed_frame/STL_kiem_tra/` (as of 2026-11-20, not committed to git).\n\nDecisions: wheelbase 195→240 mm (wheels x=±120) to stop forward tipping; battery low, centre x≈-28; lidar and arm base kept at vendor heights (118 / 192 mm) so MoveIt is unchanged; new rest pose (0,-96,116,118) deg because old one hits tier 2. Payload is limited by the HTD-35H shoulder servo (~0.15–0.4 kg), not tipping (~1.1 kg).\n\nv3 (2026-11-21, current direction, gripper kept): build_v3.py → out_v3/, STL_v3/. Lidar lowered onto a shelf on a low tier-1 nose (scan plane 114.5 mm; can't go lower centred because of front motors/caps ≤70 mm and wheel tops 96.7). Two side trays between the wheels (x -36..64, floor z 50) — tray length limited by joint1 ±119.7°. tray_eval.py checks tray grasps (24/24 each), pallet placing, lidar FOV. Vendor fingertips are at gripper_link z≈111 (URDF TCP 75 is mid-finger) — use z 101 as grasp point.\n\nFuture option: suction cup instead of gripper — parts 08_dau_giac_hut (wrist adapter, 4×M2 on Ø14 horn) and 09_gia_bom (pump bracket under deck 1); notes in README_giac_hut.vi.md. Build with `EE=suction`.\n\n**Why:** user iterates on these designs across sessions and asks for collision checks (\"test va chạm\") every time.\n**How to apply:** rebuild with the scripts rather than starting over; re-run static clash + arm sweep after any geometry change. Artifact pages can't serve .stl (convert to JSON for viewers); SendUserFile doesn't work in this bridge session. See [[shell-pkill-self-kill]].",
+   "mtime": 1795228436.8918324
+  },
+  {
+   "file": "tea-spraying-project.md",
+   "meta": {
+    "name": "tea-spraying-project",
+    "description": "\"tea_spraying/ (2026-11-19): drone pesticide spraying of a real Tan Cuong tea hill in Isaac Sim with Unitree L2 and an ES-trained trajectory/speed policy; results and lessons\"",
+    "node_type": "memory",
+    "type": "project",
+    "modified": "2026-11-19T15:32:15.302Z"
+   },
+   "body": "Built 2026-11-19 at the user's request (Vietnamese): simulate drone spraying of a Thai Nguyen tea field in Isaac\nSim, train trajectory + flight speed so no spots are missed, use the Unitree 4D LiDAR. Folder `tea_spraying/`\n(package `tea_spray`), same layout as the other \"mo phong\" projects.\n\nFinal Isaac result (gusty 3.2 m/s): default 4.62 % missed / 11.5 % under / 1014 s; trained (2.5 rows/pass + policy)\n4.08 % / 10.7 % / 946 s. Fast model: 4.00 % -> 2.51 % missed. Open issue: one U-turn of the trained run grazes a\nmodelled tree crown (planner keeps a turn below its clearance); not fixed.\n\nLessons:\n- 180 deg yaw flips at line ends saturate the attitude ASMC of asmc_track on a 42 kg hexa and make it spin; fly lines\n  bidirectionally (heading = tangent mod 180 deg, rate limited).\n- Gust-driven drift between adjacent passes is the main cause of interior under-dosing; denser passes help most.\n- Disturbance-observer wind estimates are useless on curved lines; use a field weather station.\n- Without a liquid-volume penalty ES just sprays more. Patch-level ES did not transfer to the whole mission;\n  whole-mission fine-tuning + checkpoint selection on held-out winds did.\n- Do not run CPU-heavy evaluation next to Isaac flights (3-4x slower).\n\n**Why:** saves re-deriving these. **How to apply:** reuse tea_spray modules; see [[isaac-rtx-lidar-nonvisual]] and\n[[shell-pkill-self-kill]].",
+   "mtime": 1795102335.3037548
+  },
+  {
+   "file": "shell-pkill-self-kill.md",
+   "meta": {
+    "name": "shell-pkill-self-kill",
+    "description": "\"pkill -f / pgrep|kill with a pattern that also appears in the same bash command line kills the agent's own shell (exit 144)\"",
+    "node_type": "memory",
+    "type": "feedback",
+    "modified": "2026-11-19T11:19:04.199Z"
+   },
+   "body": "`pkill -f \"scripts/train.py\"` (or `kill $(pgrep -f ...)`) inside a Bash call whose command text also contains that\nstring (e.g. a heredoc editing scripts/train.py, or a later relaunch) matches the shell itself and kills it (exit 144),\nsilently dropping the rest of the command.\n\n**Why:** happened three times on 2026-11-19 while restarting training runs.\n**How to apply:** run the kill as its own Bash call with a split pattern, e.g. `kill $(pgrep -f \"scripts/tr\"\"ain.py\")`,\nthen do edits / relaunch in a separate call.",
+   "mtime": 1795087144.1988194
+  },
+  {
+   "file": "isaac-rtx-lidar-nonvisual.md",
+   "meta": {
+    "name": "isaac-rtx-lidar-nonvisual",
+    "description": "Isaac Sim 6.2 RTX lidar returns zero points unless materials carry omni:simready:nonvisual attributes; how to read points",
+    "node_type": "memory",
+    "type": "reference",
+    "modified": "2026-11-19T11:18:55.056Z"
+   },
+   "body": "On the ictu machine (Isaac Sim 6.2, ~/isaacsim-env), RTX OmniLidar prims return GMO buffers with numElements = 0\nunless every material in the scene has the non-visual semantics `omni:simready:nonvisual:base|coating|attributes`\n(e.g. base = leaf_grass / dirt / concrete / steel). Annotator `IsaacExtractRTXSensorPointCloud` is not registered;\nworking path: `LidarSensor(Lidar(path), annotators=['generic-model-output'])` + `parse_generic_model_output_data`,\nwith `omni:sensor:Core:elementsCoordsType=CARTESIAN`, `outputFrameOfReference=WORLD` for world-frame points.\nCustom scan patterns (e.g. Unitree L2) work as SOLID_STATE emitter-state arrays. Implemented in\ntea_spraying/tea_spray/isaac/{l2_lidar.py,tea_stage.py}. See [[tea-spraying-project]].",
+   "mtime": 1795087135.0595894
+  }
+ ]
+}
