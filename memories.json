@@ -1,7 +1,17 @@
 {
  "dir": "memory/",
- "index": "- [Tea spraying project](tea-spraying-project.md) — tea_spraying/ Isaac drone spraying of Tan Cuong tea hill, key findings\n- [Isaac RTX lidar needs non-visual materials](isaac-rtx-lidar-nonvisual.md) — zero points otherwise; GMO reading path\n- [pkill self-kill pitfall](shell-pkill-self-kill.md) — kill pattern in same command kills own shell (exit 144)\n- [JetRover printed frame](jetrover-printed-frame.md) — 3D-printed two-tier truss chassis, wheelbase 240, suction option, scripts + STL folder\n",
+ "index": "- [Tea spraying project](tea-spraying-project.md) — tea_spraying/ Isaac drone spraying of Tan Cuong tea hill, key findings\n- [Isaac RTX lidar needs non-visual materials](isaac-rtx-lidar-nonvisual.md) — zero points otherwise; GMO reading path\n- [pkill self-kill pitfall](shell-pkill-self-kill.md) — kill pattern in same command kills own shell (exit 144)\n- [JetRover printed frame](jetrover-printed-frame.md) — 3D-printed two-tier truss chassis, wheelbase 240, suction option, scripts + STL folder\n- [Public memory site](public-memory-site.md) — memories published at nemoriesmx.github.io/claude-memories; publish.sh; no secrets in memories\n",
  "items": [
+  {
+   "file": "public-memory-site.md",
+   "meta": {
+    "name": "public-memory-site",
+    "description": "This memory folder is published publicly at nemoriesmx.github.io/claude-memories via ~/Desktop/claude-memories/publish.sh",
+    "type": "reference"
+   },
+   "body": "Repo https://github.com/nemoriesmx/claude-memories (public), web https://nemoriesmx.github.io/claude-memories/ (GitHub Pages).\nUpdate: `PATH=~/.local/bin:$PATH ~/Desktop/claude-memories/publish.sh` (gh 2.107 in ~/.local/bin, logged in as nemoriesmx; no sudo on ictu).\nbuild.py strips originSessionId only. Local live view: agent_office `/memories`.\n\n**Why:** user (2026-12-13) asked for memories to be viewable by anyone.\n**How to apply:** never write secrets, passwords, private IPs or personal emails into memories; re-run publish.sh after changing memories if the user wants the site current.",
+   "mtime": 1797170061.2812939
+  },
   {
    "file": "jetrover-printed-frame.md",
    "meta": {
