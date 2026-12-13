@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bộ nhớ Claude · mo phong</title>
+<style>
+  :root { --bg:#14171c; --card:#1d2128; --line:#2c323c; --fg:#e6e9ee; --dim:#8b94a3; --acc:#6cb6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { position:sticky; top:0; z-index:2; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+           padding:10px 18px; background:#101318; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  header a { color:var(--acc); text-decoration:none; }
+  input, select { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  #status { color:var(--dim); font-size:13px; margin-left:auto; }
+  main { max-width:980px; margin:0 auto; padding:16px 18px 60px; }
+  .dir { color:var(--dim); font-size:12px; word-break:break-all; margin-bottom:12px; }
+  details.index { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 14px; margin-bottom:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:12px; }
+  .card.new { border-color:var(--acc); }
+  .card h2 { font-size:16px; margin:0 0 2px; }
+  .desc { color:var(--dim); margin-bottom:8px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; margin-right:6px; background:#2b3542; }
+  .tag.user{background:#3b2f4d}.tag.feedback{background:#4a3a22}.tag.project{background:#1f4033}.tag.reference{background:#233a52}
+  .meta { color:var(--dim); font-size:12px; }
+  .body p { margin:6px 0; } .body ul { margin:6px 0; padding-left:22px; }
+  code { background:#0f1217; padding:1px 5px; border-radius:4px; font-size:13px; }
+  pre { background:#0f1217; padding:8px 10px; border-radius:6px; overflow:auto; }
+  a.link { color:var(--acc); }
+  .empty { color:var(--dim); text-align:center; padding:40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Bộ nhớ Claude</h1>
+  <a href="./">🏢 Phòng 3D</a>  <input id="q" placeholder="Tìm…" size="18">
+  <select id="type"><option value="">mọi loại</option><option>user</option><option>feedback</option><option>project</option><option>reference</option></select>
+  <span id="status">đang tải…</span>
+</header>
+<main>
+  <div class="dir" id="dir"></div>
+  <details class="index"><summary>MEMORY.md (mục lục)</summary><div class="body" id="index"></div></details>
+  <div id="list"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let data = null, seen = null, lastJson = "";
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;])/g, (_, pre, u) => `${pre}<a class="link" href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  s = s.replace(/\[\[([^\]]+)\]\]/g, (_, n) => `<a class="link" href="#${encodeURIComponent(n)}">[[${n}]]</a>`);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => {
+    const slug = u.endsWith(".md") ? "#" + encodeURIComponent(u.replace(/\.md$/, "")) : u;
+    const safe = /^(https?:|#)/.test(slug) ? slug : "#";
+    return `<a class="link" href="${safe}">${t}</a>`;
+  });
+  return s;
+}
+function md(text) {
+  const out = []; let list = false, code = false, buf = [];
+  const close = () => { if (list) { out.push("</ul>"); list = false; } };
+  for (const line of text.split("\n")) {
+    if (line.startsWith("```")) {
+      if (code) { out.push("<pre>" + esc(buf.join("\n")) + "</pre>"); buf = []; }
+      else close();
+      code = !code; continue;
+    }
+    if (code) { buf.push(line); continue; }
+    const li = line.match(/^\s*[-*]\s+(.*)/);
+    if (li) { if (!list) { out.push("<ul>"); list = true; } out.push("<li>" + inline(li[1]) + "</li>"); continue; }
+    close();
+    const h = line.match(/^(#{1,4})\s+(.*)/);
+    if (h) out.push(`<p><b>${inline(h[2])}</b></p>`);
+    else if (line.trim()) out.push("<p>" + inline(line) + "</p>");
+  }
+  close();
+  if (code) out.push("<pre>" + esc(buf.join("\n")) + "</pre>");
+  return out.join("");
+}
+
+function render() {
+  if (!data) return;
+  $("dir").textContent = data.dir;
+  $("index").innerHTML = data.index ? md(data.index) : "<i>(trống)</i>";
+  const q = $("q").value.toLowerCase(), ty = $("type").value;
+  const items = data.items.filter(m => {
+    const type = m.meta.type || "";
+    if (ty && type !== ty) return false;
+    return !q || (m.file + m.body + JSON.stringify(m.meta)).toLowerCase().includes(q);
+  });
+  $("list").innerHTML = items.length ? items.map(m => {
+    const name = m.meta.name || m.file.replace(/\.md$/, ""), type = m.meta.type || "";
+    const isNew = seen && !seen.has(m.file + m.mtime);
+    return `<div class="card${isNew ? " new" : ""}" id="${esc(name)}">
+      <h2>${type ? `<span class="tag ${esc(type)}">${esc(type)}</span>` : ""}${esc(name)}</h2>
+      ${m.meta.description ? `<div class="desc">${inline(m.meta.description)}</div>` : ""}
+      <div class="body">${md(m.body)}</div>
+      <div class="meta">${esc(m.file)} · sửa lúc ${new Date(m.mtime * 1000).toLocaleString("vi-VN")}</div>
+    </div>`;
+  }).join("") : `<div class="empty">Không có bộ nhớ nào${q || ty ? " khớp bộ lọc" : ""}.</div>`;
+}
+
+async function load() {
+  try {
+    const r = await fetch("memories.json", { cache: "no-store" });
+    const txt = await r.text();
+    if (txt !== lastJson) {
+      const prev = data;
+      data = JSON.parse(txt); lastJson = txt;
+      seen = prev ? new Set(prev.items.map(m => m.file + m.mtime)) : null;
+      render();
+    }
+    $("status").textContent = `${data.items.length} mục · cập nhật ${new Date().toLocaleTimeString("vi-VN")}`;
+  } catch (e) {
+    $("status").textContent = "mất kết nối server";
+  }
+}
+$("q").oninput = render; $("type").onchange = render;
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>

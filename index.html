@@ -1,127 +1,172 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<title>Agent Office 3D — đội agent đang làm việc</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bộ nhớ Claude · mo phong</title>
 <style>
-  :root { --bg:#14171c; --card:#1d2128; --line:#2c323c; --fg:#e6e9ee; --dim:#8b94a3; --acc:#6cb6ff; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
-  header { position:sticky; top:0; z-index:2; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
-           padding:10px 18px; background:#101318; border-bottom:1px solid var(--line); }
-  header h1 { font-size:17px; margin:0 8px 0 0; }
-  header a { color:var(--acc); text-decoration:none; }
-  input, select { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
-  #status { color:var(--dim); font-size:13px; margin-left:auto; }
-  main { max-width:980px; margin:0 auto; padding:16px 18px 60px; }
-  .dir { color:var(--dim); font-size:12px; word-break:break-all; margin-bottom:12px; }
-  details.index { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 14px; margin-bottom:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:12px; }
-  .card.new { border-color:var(--acc); }
-  .card h2 { font-size:16px; margin:0 0 2px; }
-  .desc { color:var(--dim); margin-bottom:8px; }
-  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; margin-right:6px; background:#2b3542; }
-  .tag.user{background:#3b2f4d}.tag.feedback{background:#4a3a22}.tag.project{background:#1f4033}.tag.reference{background:#233a52}
-  .meta { color:var(--dim); font-size:12px; }
-  .body p { margin:6px 0; } .body ul { margin:6px 0; padding-left:22px; }
-  code { background:#0f1217; padding:1px 5px; border-radius:4px; font-size:13px; }
-  pre { background:#0f1217; padding:8px 10px; border-radius:6px; overflow:auto; }
-  a.link { color:var(--acc); }
-  .empty { color:var(--dim); text-align:center; padding:40px; }
+  :root { --bg: #f4efe6; --ink: #2b2620; --muted: #8a8174; --panel: #fffdf8; --line: #e3dccf; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
+  header { display: flex; align-items: center; gap: 12px; padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--panel); height: 52px; }
+  header h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+  header .sub { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .mode { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #eee6d8; white-space: nowrap; }
+  .mode i { width: 8px; height: 8px; border-radius: 50%; background: #aaa; }
+  .mode.live i { background: #2fa84f; box-shadow: 0 0 0 3px #2fa84f33; }
+  .mode.demo i { background: #e08a1e; box-shadow: 0 0 0 3px #e08a1e33; }
+  .spacer { flex: 1; }
+  header a, header button, header select { font: inherit; font-size: 13px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+  header a:hover, header button:hover { background: #f6f1e8; }
+  header button.on { background: #2b2620; color: #fff; border-color: #2b2620; }
+  .clock { display: none; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: calc(100vh - 52px); }
+  #stage { position: relative; min-width: 0; overflow: hidden; }
+  #stage canvas { display: block; }
+  #labels { position: absolute; inset: 0; pointer-events: none; }
+  .views { position: absolute; left: 14px; top: 12px; display: flex; gap: 6px; z-index: 2; }
+  .views button { font: inherit; font-size: 12.5px; background: #fffdf8e8; border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; cursor: pointer; }
+  .views button.on { background: #2b2620; color: #fff; }
+  .stats { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 16px; background: #fffdf8e0; border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px; color: var(--muted); font-size: 13px; z-index: 2; }
+  .stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .hint { position: absolute; right: 14px; bottom: 12px; color: var(--muted); font-size: 12px; background: #fffdf8c0; padding: 3px 8px; border-radius: 6px; z-index: 2; }
+  /* 3D labels */
+  .tag { display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 99px; background: #fffdf8ee; border: 1px solid #d9d0c2; font-size: 12px; font-weight: 650; white-space: nowrap; transform: translateY(-4px); box-shadow: 0 1px 3px #0002; transition: transform .2s, box-shadow .2s; }
+  .tag { pointer-events: auto; cursor: pointer; }
+  .tag i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .tag em { font-style: normal; font-weight: 600; color: #2fa84f; font-variant-numeric: tabular-nums; font-size: 11px; }
+  .tag.working { border-color: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 35%, transparent), 0 2px 6px #0003; }
+  .tag.done em { color: #3b82c4; }
+  .tag.sel { transform: translateY(-4px) scale(1.12); }
+  .bub { max-width: 260px; padding: 5px 9px; border-radius: 10px; background: #fff; border: 1px solid #cfc6b8; box-shadow: 0 2px 8px #0002; font: 11.5px/1.35 ui-monospace, Menlo, monospace; color: var(--ink); opacity: 0; transition: opacity .25s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateY(-6px); }
+  .bub.show { opacity: 1; }
+  /* side panel (same as 2D room) */
+  aside { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0; padding: 12px 16px 8px; display: flex; justify-content: space-between; align-items: center; }
+  aside h2 label { text-transform: none; letter-spacing: 0; font-weight: 400; display: flex; gap: 5px; align-items: center; }
+  #now { padding: 0 12px 4px; }
+  #cards { display: flex; flex-direction: column; gap: 6px; }
+  .card { display: grid; grid-template-columns: 6px 1fr auto; gap: 4px 10px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px 7px 0; overflow: hidden; cursor: pointer; }
+  .card .bar { grid-row: span 2; align-self: stretch; background: var(--c); border-radius: 0 3px 3px 0; }
+  .card .name { font-weight: 700; }
+  .card .timer { font-variant-numeric: tabular-nums; color: #2fa84f; font-weight: 700; }
+  .card .what { grid-column: 2 / span 2; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .what code { color: var(--ink); }
+  .nobody { color: var(--muted); font-size: 13px; padding: 2px 4px 6px; }
+  #feed { flex: 1; overflow-y: auto; padding: 0 12px 16px; }
+  .msg { border: 1px solid var(--line); border-left: 4px solid var(--c, #999); border-radius: 8px; padding: 7px 10px; margin: 8px 0; background: #fff; }
+  .msg .head { display: flex; gap: 6px; align-items: baseline; font-size: 12px; color: var(--muted); }
+  .msg .head b { color: var(--ink); font-size: 13px; }
+  .msg .head .time { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .msg .task { font-weight: 600; margin-top: 3px; }
+  .msg .body { margin-top: 3px; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+  .msg.tool { padding: 4px 10px; font-size: 12px; color: var(--muted); border-left-width: 3px; }
+  .msg.tool code { color: var(--ink); font-size: 12px; }
+  .msg.warn { background: #fff6ec; }
+  .msg.user { background: #f3f7ff; }
+  .msg.plan .body { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .empty { color: var(--muted); padding: 20px 6px; font-size: 13px; }
+  /* memory panel */
+  #mem { max-height: 34vh; overflow-y: auto; padding: 0 12px 6px; border-bottom: 1px solid var(--line); }
+  #mem details { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 6px; padding: 6px 10px; }
+  #mem summary { cursor: pointer; font-weight: 650; }
+  #mem .mt { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 0 6px; border-radius: 9px; margin-right: 5px; background: #eee6d8; }
+  #mem .mt.user { background: #ece3f7; } #mem .mt.feedback { background: #fbe8cc; } #mem .mt.project { background: #d9f0e2; } #mem .mt.reference { background: #dbe9f8; }
+  #mem .md { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  #mem .mb { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; margin-top: 6px; }
+  aside h2 a { text-transform: none; letter-spacing: 0; font-weight: 400; color: #3b6fb6; }
+  body.tv #mem { display: none; } body.tv .memh { display: none; }
+  /* phone / narrow screens: room on top, panels below, page scrolls */
+  @media (max-width: 820px) {
+    body { overflow: auto; }
+    header { height: auto; flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; }
+    header .sub, .hint, header .clock { display: none; }
+    main { display: block; height: auto; }
+    #stage { height: 58vh; }
+    .views { flex-wrap: wrap; right: 10px; }
+    .stats { gap: 10px; font-size: 12px; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    #mem { max-height: none; }
+    #feed { max-height: 70vh; }
+  }
+  /* big screen */
+  body.tv header { height: 64px; padding: 10px 26px; }
+  body.tv header h1 { font-size: 26px; }
+  body.tv header .sub, body.tv .hide-tv { display: none; }
+  body.tv .clock { display: inline; }
+  body.tv .mode { font-size: 16px; padding: 5px 14px; }
+  body.tv main { grid-template-columns: minmax(0, 1fr) 30vw; height: calc(100vh - 64px); }
+  body.tv .views, body.tv .hint { display: none; }
+  body.tv .stats { font-size: 19px; gap: 30px; padding: 10px 18px; }
+  body.tv .stats b { font-size: 26px; }
+  body.tv .tag { font-size: 16px; padding: 3px 11px 3px 8px; }
+  body.tv .tag i { width: 12px; height: 12px; }
+  body.tv .tag em { font-size: 14px; }
+  body.tv .bub { font-size: 15px; max-width: 360px; }
+  body.tv aside h2 { font-size: 17px; padding: 16px 20px 10px; }
+  body.tv aside h2 label { display: none; }
+  body.tv #now { padding: 0 18px 8px; }
+  body.tv .card { padding: 11px 14px 11px 0; gap: 6px 14px; }
+  body.tv .card .name, body.tv .card .timer { font-size: 21px; }
+  body.tv .card .what { font-size: 16px; }
+  body.tv .nobody { font-size: 17px; }
+  body.tv #feed { padding: 0 18px 20px; }
+  body.tv .msg { padding: 10px 14px; border-left-width: 6px; }
+  body.tv .msg .head { font-size: 15px; }
+  body.tv .msg .head b { font-size: 17px; }
+  body.tv .msg .task { font-size: 18px; }
+  body.tv .msg .body { font-size: 16px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  body.tv .msg.tool { display: none; }
+  body.tv.idle-cursor, body.tv.idle-cursor * { cursor: none !important; }
 </style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script>window.OFFICE_STATIC = 1;</script>
 </head>
 <body>
 <header>
-  <h1>🧠 Bộ nhớ Claude</h1>
-  <input id="q" placeholder="Tìm…" size="18">
-  <select id="type"><option value="">mọi loại</option><option>user</option><option>feedback</option><option>project</option><option>reference</option></select>
-  <span id="status">đang tải…</span>
+  <h1>Agent Office 3D</h1>
+  <span class="sub">Đội agent của thư mục <i>mo phong</i></span>
+  <span id="mode" class="mode"><i></i><span>đang kết nối…</span></span>
+  <span class="spacer"></span>
+  <span class="clock" id="clock"></span>
+  <button id="autoBtn" class="hide-tv" title="Camera tự theo agent đang làm">Tự động quay</button>
+  <button id="tvBtn" title="Màn hình lớn, toàn màn hình (phím F)">Màn hình lớn ⛶</button>
+  <label class="sub hide-tv">Tốc độ demo
+    <select id="speed"><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>
+  </label>
+  <a id="demoBtn" class="hide-tv" href="?demo=1">Xem demo</a>
+  <a id="liveBtn" class="hide-tv" href="?">Xem trực tiếp</a>
+  <a class="hide-tv" href="memories.html" title="Bộ nhớ Claude của dự án">🧠 Bộ nhớ</a>
 </header>
 <main>
-  <div class="dir" id="dir"></div>
-  <details class="index"><summary>MEMORY.md (mục lục)</summary><div class="body" id="index"></div></details>
-  <div id="list"></div>
+  <div id="stage">
+    <div class="views">
+      <button data-view="overview" class="on">Toàn cảnh</button>
+      <button data-view="top">Từ trên</button>
+      <button data-view="boss">Bàn điều phối</button>
+      <button data-view="board">Bảng kế hoạch</button>
+    </div>
+    <div id="labels"></div>
+    <div class="stats">
+      <span>Giao việc <b id="sDeleg">0</b></span>
+      <span>Lệnh <b id="sTools">0</b></span>
+      <span>Đang làm <b id="sActive">0</b></span>
+      <span>Báo cáo <b id="sReports">0</b></span>
+    </div>
+    <div class="hint">Kéo chuột: xoay · cuộn: phóng to · bấm vào nhân vật: theo dõi</div>
+  </div>
+  <aside>
+    <h2 class="memh">🧠 Bộ nhớ <a href="memories.html">mở trang đầy đủ →</a></h2>
+    <div id="mem"><div class="nobody">đang tải…</div></div>
+    <h2>Đang làm</h2>
+    <div id="now"><div id="cards"></div></div>
+    <h2>Trao đổi trong phòng <label><input type="checkbox" id="showTools"> hiện lệnh</label></h2>
+    <div id="feed"></div>
+  </aside>
 </main>
-<script>
-const $ = id => document.getElementById(id);
-let data = null, seen = null, lastJson = "";
-
-const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function inline(s) {
-  s = esc(s);
-  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
-  s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
-  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;])/g, (_, pre, u) => `${pre}<a class="link" href="${u}" target="_blank" rel="noopener">${u}</a>`);
-  s = s.replace(/\[\[([^\]]+)\]\]/g, (_, n) => `<a class="link" href="#${encodeURIComponent(n)}">[[${n}]]</a>`);
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => {
-    const slug = u.endsWith(".md") ? "#" + encodeURIComponent(u.replace(/\.md$/, "")) : u;
-    const safe = /^(https?:|#)/.test(slug) ? slug : "#";
-    return `<a class="link" href="${safe}">${t}</a>`;
-  });
-  return s;
-}
-function md(text) {
-  const out = []; let list = false, code = false, buf = [];
-  const close = () => { if (list) { out.push("</ul>"); list = false; } };
-  for (const line of text.split("\n")) {
-    if (line.startsWith("```")) {
-      if (code) { out.push("<pre>" + esc(buf.join("\n")) + "</pre>"); buf = []; }
-      else close();
-      code = !code; continue;
-    }
-    if (code) { buf.push(line); continue; }
-    const li = line.match(/^\s*[-*]\s+(.*)/);
-    if (li) { if (!list) { out.push("<ul>"); list = true; } out.push("<li>" + inline(li[1]) + "</li>"); continue; }
-    close();
-    const h = line.match(/^(#{1,4})\s+(.*)/);
-    if (h) out.push(`<p><b>${inline(h[2])}</b></p>`);
-    else if (line.trim()) out.push("<p>" + inline(line) + "</p>");
-  }
-  close();
-  if (code) out.push("<pre>" + esc(buf.join("\n")) + "</pre>");
-  return out.join("");
-}
-
-function render() {
-  if (!data) return;
-  $("dir").textContent = data.dir;
-  $("index").innerHTML = data.index ? md(data.index) : "<i>(trống)</i>";
-  const q = $("q").value.toLowerCase(), ty = $("type").value;
-  const items = data.items.filter(m => {
-    const type = m.meta.type || "";
-    if (ty && type !== ty) return false;
-    return !q || (m.file + m.body + JSON.stringify(m.meta)).toLowerCase().includes(q);
-  });
-  $("list").innerHTML = items.length ? items.map(m => {
-    const name = m.meta.name || m.file.replace(/\.md$/, ""), type = m.meta.type || "";
-    const isNew = seen && !seen.has(m.file + m.mtime);
-    return `<div class="card${isNew ? " new" : ""}" id="${esc(name)}">
-      <h2>${type ? `<span class="tag ${esc(type)}">${esc(type)}</span>` : ""}${esc(name)}</h2>
-      ${m.meta.description ? `<div class="desc">${inline(m.meta.description)}</div>` : ""}
-      <div class="body">${md(m.body)}</div>
-      <div class="meta">${esc(m.file)} · sửa lúc ${new Date(m.mtime * 1000).toLocaleString("vi-VN")}</div>
-    </div>`;
-  }).join("") : `<div class="empty">Không có bộ nhớ nào${q || ty ? " khớp bộ lọc" : ""}.</div>`;
-}
-
-async function load() {
-  try {
-    const r = await fetch("memories.json", { cache: "no-store" });
-    const txt = await r.text();
-    if (txt !== lastJson) {
-      const prev = data;
-      data = JSON.parse(txt); lastJson = txt;
-      seen = prev ? new Set(prev.items.map(m => m.file + m.mtime)) : null;
-      render();
-    }
-    $("status").textContent = `${data.items.length} mục · cập nhật ${new Date().toLocaleTimeString("vi-VN")}`;
-  } catch (e) {
-    $("status").textContent = "mất kết nối server";
-  }
-}
-$("q").oninput = render; $("type").onchange = render;
-load(); setInterval(load, 5000);
-</script>
+<script type="module" src="./office3d.js"></script>
 </body>
 </html>
