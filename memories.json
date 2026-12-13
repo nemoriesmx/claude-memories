@@ -16,7 +16,7 @@
    "file": "jetrover-printed-frame.md",
    "meta": {
     "name": "jetrover-printed-frame",
-    "description": "\"jetrover_printed_frame/ — 3D-printed replacement chassis for Hiwonder JetRover (user chose concept 1 \\\"bionic truss\\\", two tiers); key decisions and checks\"",
+    "description": "jetrover_printed_frame/ — 3D-printed replacement chassis for Hiwonder JetRover (user chose concept 1 \"bionic truss\", two tiers); key decisions and checks",
     "node_type": "memory",
     "type": "project",
     "modified": "2026-11-21T02:33:56.891Z"
@@ -28,7 +28,7 @@
    "file": "tea-spraying-project.md",
    "meta": {
     "name": "tea-spraying-project",
-    "description": "\"tea_spraying/ (2026-11-19): drone pesticide spraying of a real Tan Cuong tea hill in Isaac Sim with Unitree L2 and an ES-trained trajectory/speed policy; results and lessons\"",
+    "description": "tea_spraying/ (2026-11-19): drone pesticide spraying of a real Tan Cuong tea hill in Isaac Sim with Unitree L2 and an ES-trained trajectory/speed policy; results and lessons",
     "node_type": "memory",
     "type": "project",
     "modified": "2026-11-19T15:32:15.302Z"
@@ -40,7 +40,7 @@
    "file": "shell-pkill-self-kill.md",
    "meta": {
     "name": "shell-pkill-self-kill",
-    "description": "\"pkill -f / pgrep|kill with a pattern that also appears in the same bash command line kills the agent's own shell (exit 144)\"",
+    "description": "pkill -f / pgrep|kill with a pattern that also appears in the same bash command line kills the agent's own shell (exit 144)",
     "node_type": "memory",
     "type": "feedback",
     "modified": "2026-11-19T11:19:04.199Z"

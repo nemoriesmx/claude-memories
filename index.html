@@ -52,6 +52,7 @@ function inline(s) {
   s = esc(s);
   s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
   s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;])/g, (_, pre, u) => `${pre}<a class="link" href="${u}" target="_blank" rel="noopener">${u}</a>`);
   s = s.replace(/\[\[([^\]]+)\]\]/g, (_, n) => `<a class="link" href="#${encodeURIComponent(n)}">[[${n}]]</a>`);
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => {
     const slug = u.endsWith(".md") ? "#" + encodeURIComponent(u.replace(/\.md$/, "")) : u;

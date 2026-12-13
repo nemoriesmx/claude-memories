@@ -23,8 +23,14 @@ def parse(text):
         body = m.group(2)
         for line in m.group(1).splitlines():
             k, sep, v = line.strip().partition(":")
-            if sep and v.strip():
-                meta[k.strip()] = v.strip()
+            v = v.strip()
+            if sep and v:
+                if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":  # YAML quoted string
+                    try:
+                        v = json.loads(v) if v[0] == '"' else v[1:-1].replace("''", "'")
+                    except ValueError:
+                        v = v[1:-1]
+                meta[k.strip()] = v
     return meta, body.strip()
 
 
